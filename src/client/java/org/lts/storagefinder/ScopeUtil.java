@@ -8,17 +8,24 @@ public final class ScopeUtil {
     }
 
     public static String current(Minecraft minecraft) {
-        if (minecraft.level == null) {
+        String suffix = WorldScopeTracker.suffix(minecraft);
+        if (suffix == null) {
             return "";
         }
-        return server(minecraft) + "|" + minecraft.level.dimension().identifier() + WorldScopeTracker.seedSuffix();
+        return server(minecraft) + "|" + minecraft.level.dimension().identifier() + suffix;
     }
 
     public static String ender(Minecraft minecraft) {
-        if (minecraft.level == null || minecraft.player == null) {
+        String suffix = WorldScopeTracker.suffix(minecraft);
+        if (suffix == null || minecraft.player == null) {
             return "";
         }
-        return server(minecraft) + "|ender:" + minecraft.player.getUUID();
+        return server(minecraft) + "|ender:" + minecraft.player.getUUID() + suffix;
+    }
+
+    public static boolean writable(Minecraft minecraft) {
+        String suffix = WorldScopeTracker.suffix(minecraft);
+        return suffix != null && !suffix.isEmpty();
     }
 
     private static String server(Minecraft minecraft) {

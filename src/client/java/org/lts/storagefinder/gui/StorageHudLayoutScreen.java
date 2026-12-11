@@ -42,7 +42,9 @@ public final class StorageHudLayoutScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tickDelta) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         graphics.fill(0, 0, width, height, UiTheme.OVERLAY);
         int centerY = height / 2;
         graphics.centeredText(font, title, width / 2, centerY - 30, UiTheme.TEXT);
@@ -55,7 +57,7 @@ public final class StorageHudLayoutScreen extends Screen {
         graphics.outline(bounds.x() - 1, bounds.y() - 1, bounds.width() + 2, bounds.height() + 2,
                 dragging ? UiTheme.TEXT : hovered ? UiTheme.FOCUS : UiTheme.ACCENT);
 
-        super.extractRenderState(graphics, mouseX, mouseY, tickDelta);
+        super.extractRenderState(graphics);
     }
 
     @Override

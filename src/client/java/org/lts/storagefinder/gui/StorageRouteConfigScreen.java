@@ -64,7 +64,7 @@ public final class StorageRouteConfigScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tickDelta) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
         UiTheme.drawFrame(graphics, font, width, height, title,
                 Component.translatable("storagefinder.route_config.description"));
         int y = hintsY;
@@ -75,7 +75,7 @@ public final class StorageRouteConfigScreen extends Screen {
         }
         graphics.centeredText(font, Component.translatable("storagefinder.config.sub_screen_hint"),
                 width / 2, height - 43, UiTheme.MUTED);
-        super.extractRenderState(graphics, mouseX, mouseY, tickDelta);
+        super.extractRenderState(graphics);
     }
 
     @Override

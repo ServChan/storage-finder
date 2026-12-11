@@ -19,6 +19,10 @@ import java.util.Optional;
 
 public final class ContainerPreview {
     public static final int COLUMNS = 9;
+    private static final int[] SHULKER_TINTS = {
+            0xF9FFFE, 0xF9801D, 0xC74EBD, 0x3AB3DA, 0xFED83D, 0x80C71F, 0xF38BAA, 0x474F52,
+            0x9D9D97, 0x169C9C, 0x8932B8, 0x3C44AA, 0x51301A, 0x3B511A, 0xB3312C, 0x1E1B1B
+    };
     private static final int MIN_SLOTS = 27;
     private static final int MAX_ROWS = 6;
     private static final int PLAIN_SHULKER_ACCENT = 0xFF8E6E9E;
@@ -84,7 +88,7 @@ public final class ContainerPreview {
     private static int accent(ItemStack stack) {
         if (stack.getItem() instanceof BlockItem blockItem && blockItem.getBlock() instanceof ShulkerBoxBlock shulker) {
             DyeColor color = shulker.getColor();
-            return color == null ? PLAIN_SHULKER_ACCENT : 0xFF000000 | color.getTextureDiffuseColor();
+            return color == null ? PLAIN_SHULKER_ACCENT : 0xFF000000 | SHULKER_TINTS[color.getId()];
         }
         return NEUTRAL_ACCENT;
     }

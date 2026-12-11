@@ -44,6 +44,7 @@ dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-lifecycle-events-v1:${fabricLifecycleEventsVersion}"
+    implementation "net.fabricmc.fabric-api:fabric-command-api-v2:4.0.4+0d7d78ed72"
     implementation "net.fabricmc.fabric-api:fabric-rendering-v1:${fabricRenderingVersion}"
     implementation "net.fabricmc.fabric-api:fabric-key-mapping-api-v1:${fabricKeyMappingApiVersion}"
     if (localModMenu.isFile()) {

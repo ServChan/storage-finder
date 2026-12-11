@@ -4,6 +4,6 @@
   "package": "org.lts.storagefinder.mixin",
   "compatibilityLevel": "JAVA_17",
   "client": ["MultiPlayerGameModeMixin", "AbstractContainerScreenMixin", "ClientPacketListenerMixin",
-    "ItemContainerContentsMixin"],
+    "ItemContainerContentsMixin", "ItemTooltipMixin"],
   "injectors": { "defaultRequire": 1 }
 }

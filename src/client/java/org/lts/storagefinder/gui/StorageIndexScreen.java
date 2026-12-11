@@ -98,10 +98,12 @@ public final class StorageIndexScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tickDelta) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         UiTheme.drawFrame(graphics, font, width, height, title, Component.translatable(
                 "storagefinder.index_manager.summary", filtered.size(), records.size()));
-        super.extractRenderState(graphics, mouseX, mouseY, tickDelta);
+        super.extractRenderState(graphics);
 
         int hovered = rowAt(mouseX, mouseY);
         int start = page * rows;

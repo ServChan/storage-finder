@@ -97,14 +97,14 @@ public final class StorageFinderConfigScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tickDelta) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
         UiTheme.drawFrame(graphics, this.font, this.width, this.height, this.title,
                 Component.translatable("storagefinder.config.hotkey_hint"));
         if (hasUnsavedChanges()) {
             graphics.centeredText(this.font, Component.translatable("storagefinder.config.unsaved"),
                     this.width / 2, this.height - 43, UiTheme.WARNING);
         }
-        super.extractRenderState(graphics, mouseX, mouseY, tickDelta);
+        super.extractRenderState(graphics);
     }
 
     @Override

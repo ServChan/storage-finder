@@ -97,12 +97,12 @@ public final class StorageHudConfigScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tickDelta) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
         UiTheme.drawFrame(graphics, font, width, height, title,
                 Component.translatable("storagefinder.hud_config.description"));
         graphics.centeredText(font, Component.translatable("storagefinder.config.sub_screen_hint"),
                 width / 2, height - 43, UiTheme.MUTED);
-        super.extractRenderState(graphics, mouseX, mouseY, tickDelta);
+        super.extractRenderState(graphics);
     }
 
     @Override

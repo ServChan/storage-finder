@@ -214,5 +214,8 @@
   "storagefinder.preview.hint": "Mayús: ver casillas",
   "modmenu.nameTranslation.storagefinder": "Storage Finder",
   "modmenu.summaryTranslation.storagefinder": "Find storage from item frames and remembered contents",
-  "modmenu.descriptionTranslation.storagefinder": "Colored highlights and safe routes to storage for selected item types."
+  "modmenu.descriptionTranslation.storagefinder": "Colored highlights and safe routes to storage for selected item types.",
+  "storagefinder.world.unset": "Elige un perfil de mundo. Usa %s<nombre>, seed:<hash antiguo> o legacy. Confírmalo de nuevo al entrar o reaparecer.",
+  "storagefinder.world.selected": "Perfil de mundo activo: %s",
+  "storagefinder.world.invalid": "Perfil de mundo no válido: %s"
 }

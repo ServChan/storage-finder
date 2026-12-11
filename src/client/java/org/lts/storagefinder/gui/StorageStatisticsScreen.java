@@ -83,13 +83,15 @@ public final class StorageStatisticsScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float tickDelta) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         Component description = nearby
                 ? Component.translatable("storagefinder.statistics.description",
                         StorageFinderConfig.current().searchRadiusChunks)
                 : Component.translatable("storagefinder.statistics.description_everywhere");
         UiTheme.drawFrame(graphics, font, width, height, title, description);
-        super.extractRenderState(graphics, mouseX, mouseY, tickDelta);
+        super.extractRenderState(graphics);
 
         int hovered = rowAt(mouseX, mouseY);
         int start = page * rows;

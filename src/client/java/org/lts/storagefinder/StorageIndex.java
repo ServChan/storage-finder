@@ -32,7 +32,8 @@ public final class StorageIndex {
     private static final int MAX_RECORDS_TOTAL = 50_000;
     private static final long SAVE_DEBOUNCE_MILLIS = 750L;
     private static final long SAVE_RETRY_MILLIS = 5_000L;
-    private static final Path PATH = FabricLoader.getInstance().getConfigDir().resolve("storage_finder_index.json");
+    private static final Path LEGACY_PATH = FabricLoader.getInstance().getConfigDir().resolve("storage_finder_index.json");
+    private static final Path PATH = LEGACY_PATH.resolveSibling("storage_finder_index_26.4.json");
     private static final Path BACKUP_PATH = PATH.resolveSibling(PATH.getFileName() + ".bak");
     private static final Path RECOVERY_PATH = PATH.resolveSibling(PATH.getFileName() + ".recovery");
     private static final Path EXPORT_DIRECTORY = PATH.resolveSibling("storage_finder_exports");
@@ -58,14 +59,14 @@ public final class StorageIndex {
         recoverySize = recoveryRecordCount();
         primaryExists = Files.exists(PATH);
         if (!primaryExists) {
+            if (!Files.exists(BACKUP_PATH) && !Files.exists(RECOVERY_PATH) && loadLegacy()) {
+                return;
+            }
             restoreBestRecoveryIfAvailable();
             return;
         }
         try {
             boolean migrated = loadFrom(PATH);
-            if (store.isEmpty() && restoreBestRecoveryIfAvailable()) {
-                return;
-            }
             if (migrated) {
                 markDirty(0L);
                 if (saveNow(true)) {
@@ -78,6 +79,24 @@ public final class StorageIndex {
             StorageFinderClient.LOGGER.warn("Could not read storage index {}; trying recovery copies", PATH, exception);
             restoreBestRecoveryIfAvailable();
         }
+    }
+
+    private boolean loadLegacy() {
+        for (Path source : List.of(LEGACY_PATH, LEGACY_PATH.resolveSibling("storage_finder_index.json.bak"),
+                LEGACY_PATH.resolveSibling("storage_finder_index.json.recovery"))) {
+            if (!Files.isRegularFile(source)) {
+                continue;
+            }
+            try {
+                loadFrom(source);
+                markDirty(0L);
+                saveNow(false);
+                return true;
+            } catch (IOException | RuntimeException exception) {
+                StorageFinderClient.LOGGER.warn("Could not import storage index {}", source, exception);
+            }
+        }
+        return false;
     }
 
     public UpdateResult update(String scope, BlockPos canonical, Collection<BlockPos> physical, String family,

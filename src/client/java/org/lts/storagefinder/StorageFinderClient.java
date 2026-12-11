@@ -58,6 +58,7 @@ public final class StorageFinderClient implements ClientModInitializer {
     private static AbstractContainerMenu activeStorageMenu;
     private static int activeStorageSlots;
     private static BlockPos activeStorage;
+    private static List<BlockPos> activePhysical = List.of();
     private static String activeScope;
     private static String activeFamily;
     private static String activeEnderScope;
@@ -66,6 +67,7 @@ public final class StorageFinderClient implements ClientModInitializer {
     private static Map<String, Integer> completionBaseline = Map.of();
     private static Set<Integer> completionColors = Set.of();
     private static ClientLevel lastLevel;
+    private static String lastScope = "";
     private static KeyMapping searchKey;
     private static int ticks;
 
@@ -74,6 +76,7 @@ public final class StorageFinderClient implements ClientModInitializer {
         StorageFinderConfig.load();
         INDEX.load();
         EconomyPriceBridge.initialize();
+        WorldScopeTracker.register();
         searchKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.storagefinder.search",
                 InputConstants.Type.KEYBOARD,
@@ -84,7 +87,7 @@ public final class StorageFinderClient implements ClientModInitializer {
         LevelRenderEvents.BEFORE_GIZMOS.register(context -> StorageRenderer.render(LOCATOR));
         HudElementRegistry.addLast(
                 Identifier.fromNamespaceAndPath(MOD_ID, "active_searches"),
-                (graphics, frame) -> StorageHudRenderer.render(Minecraft.getInstance(), graphics));
+                graphics -> StorageHudRenderer.render(Minecraft.getInstance(), graphics));
         ClientTooltipComponentCallback.EVENT.register(component ->
                 component instanceof ContainerPreviewTooltip preview
                         ? new ClientContainerPreviewTooltip(preview) : null);
@@ -94,7 +97,8 @@ public final class StorageFinderClient implements ClientModInitializer {
     public static void onStorageInteracted(BlockPos pos) {
         Minecraft minecraft = Minecraft.getInstance();
         StorageFinderConfig config = StorageFinderConfig.current();
-        if (config.enabled && config.indexContainers && StorageLocator.isStorage(minecraft, pos)) {
+        if (config.enabled && config.indexContainers && ScopeUtil.writable(minecraft)
+                && StorageLocator.isStorage(minecraft, pos)) {
             pendingStorage = pos.immutable();
             pendingStorageAt = System.currentTimeMillis();
             pendingStorageLevel = minecraft.level;
@@ -105,7 +109,9 @@ public final class StorageFinderClient implements ClientModInitializer {
 
     private static void onTick(Minecraft minecraft) {
         StorageFinderConfig config = StorageFinderConfig.loadIfChanged();
-        if (minecraft.level != lastLevel) {
+        WorldScopeTracker.remind(minecraft);
+        String scope = ScopeUtil.current(minecraft);
+        if (minecraft.level != lastLevel || !scope.equals(lastScope)) {
             saveAndClearActiveContainer(minecraft);
             clearPendingStorage();
             LOCATOR.clear();
@@ -114,9 +120,10 @@ public final class StorageFinderClient implements ClientModInitializer {
                 WorldScopeTracker.clear();
             }
             lastLevel = minecraft.level;
+            lastScope = scope;
         }
         handleSearchKey(minecraft);
-        if (config.enabled && config.indexContainers) {
+        if (config.enabled && config.indexContainers && ScopeUtil.writable(minecraft)) {
             observeContainer(minecraft);
         } else if (pendingStorage != null || activeStorageMenu != null) {
             clearPendingStorage();
@@ -186,12 +193,13 @@ public final class StorageFinderClient implements ClientModInitializer {
                 activeStorageMenu = openedMenu;
                 activeStorageSlots = storageSlots;
                 activeStorage = StorageIndex.canonicalPos(minecraft, interactedStorage);
+                activePhysical = List.copyOf(StorageIndex.physicalBlocks(minecraft, activeStorage));
                 activeScope = ScopeUtil.current(minecraft);
                 activeFamily = StorageBlocks.family(minecraft.level.getBlockState(activeStorage));
                 activeEnderScope = StorageBlocks.isEnder(activeFamily) ? ScopeUtil.ender(minecraft) : null;
                 activeFingerprint = StorageContents.fingerprint(activeStorageMenu, activeStorageSlots);
                 Map<String, Integer> contents = StorageContents.collect(activeStorageMenu, activeStorageSlots);
-                StorageIndex.UpdateResult result = recordActive(minecraft, contents);
+                StorageIndex.UpdateResult result = recordActive(contents);
                 beginCompletion(minecraft, contents);
                 if (minecraft.player != null && StorageFinderConfig.current().showMessages) {
                     minecraft.player.sendOverlayMessage(indexMessage(result));
@@ -202,21 +210,20 @@ public final class StorageFinderClient implements ClientModInitializer {
             int fingerprint = StorageContents.fingerprint(activeStorageMenu, activeStorageSlots);
             if (fingerprint != activeFingerprint) {
                 activeFingerprint = fingerprint;
-                StorageIndex.UpdateResult result = recordActive(minecraft,
+                StorageIndex.UpdateResult result = recordActive(
                         StorageContents.collect(activeStorageMenu, activeStorageSlots));
                 activeContentsChanged |= result.kind() == StorageIndex.UpdateKind.UPDATED;
             }
         }
     }
 
-    private static StorageIndex.UpdateResult recordActive(Minecraft minecraft, Map<String, Integer> contents) {
+    private static StorageIndex.UpdateResult recordActive(Map<String, Integer> contents) {
         if (activeEnderScope != null) {
             INDEX.update(activeScope, activeStorage, List.of(activeStorage), StorageBlocks.ENDER_CHEST, Map.of());
             return INDEX.update(activeEnderScope, BlockPos.ZERO, List.of(BlockPos.ZERO),
                     StorageBlocks.ENDER_CONTENTS, contents);
         }
-        return INDEX.update(activeScope, activeStorage, StorageIndex.physicalBlocks(minecraft, activeStorage),
-                activeFamily, contents);
+        return INDEX.update(activeScope, activeStorage, activePhysical, activeFamily, contents);
     }
 
     private static int storageSlotCount(Minecraft minecraft, BlockPos storage,
@@ -252,11 +259,13 @@ public final class StorageFinderClient implements ClientModInitializer {
 
     private static void saveAndClearActiveContainer(Minecraft minecraft) {
         if (activeStorageMenu != null && activeStorage != null && activeScope != null) {
-            StorageIndex.UpdateResult result = recordActive(minecraft,
+            StorageIndex.UpdateResult result = recordActive(
                     StorageContents.collect(activeStorageMenu, activeStorageSlots));
             activeContentsChanged |= result.kind() == StorageIndex.UpdateKind.UPDATED;
             boolean persisted = INDEX.flush();
-            finishCompletion(minecraft, activeStorageMenu);
+            if (activeScope.equals(ScopeUtil.current(minecraft))) {
+                finishCompletion(minecraft, activeStorageMenu);
+            }
             if (activeContentsChanged && minecraft.player != null && StorageFinderConfig.current().showMessages) {
                 minecraft.player.sendOverlayMessage(persisted
                         ? Component.translatable("storagefinder.index.changed_on_close", result.itemTypes())
@@ -267,6 +276,7 @@ public final class StorageFinderClient implements ClientModInitializer {
         activeStorageMenu = null;
         activeStorageSlots = 0;
         activeStorage = null;
+        activePhysical = List.of();
         activeScope = null;
         activeFamily = null;
         activeEnderScope = null;
@@ -344,7 +354,8 @@ public final class StorageFinderClient implements ClientModInitializer {
 
     public static boolean recordWithoutScreen(Minecraft minecraft, BlockPos interacted, AbstractContainerMenu menu) {
         StorageFinderConfig config = StorageFinderConfig.current();
-        if (!config.enabled || !config.indexContainers || minecraft.level == null) {
+        String scope = ScopeUtil.current(minecraft);
+        if (!config.enabled || !config.indexContainers || !ScopeUtil.writable(minecraft)) {
             return false;
         }
         if (interacted.equals(pendingStorage)) {
@@ -359,7 +370,7 @@ public final class StorageFinderClient implements ClientModInitializer {
         if (family == null || StorageBlocks.isEnder(family)) {
             return false;
         }
-        INDEX.update(ScopeUtil.current(minecraft), canonical, StorageIndex.physicalBlocks(minecraft, canonical),
+        INDEX.update(scope, canonical, StorageIndex.physicalBlocks(minecraft, canonical),
                 family, StorageContents.collect(menu, storageSlots));
         return true;
     }

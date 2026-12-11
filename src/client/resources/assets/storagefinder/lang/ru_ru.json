@@ -214,5 +214,8 @@
   "storagefinder.preview.hint": "Shift — показать ячейки",
   "modmenu.nameTranslation.storagefinder": "Поиск хранилищ",
   "modmenu.summaryTranslation.storagefinder": "Поиск сундуков по рамкам и сохранённому содержимому",
-  "modmenu.descriptionTranslation.storagefinder": "Цветная подсветка и безопасные маршруты к хранилищам для выбранных предметов."
+  "modmenu.descriptionTranslation.storagefinder": "Цветная подсветка и безопасные маршруты к хранилищам для выбранных предметов.",
+  "storagefinder.world.unset": "Выберите профиль мира. Команда %s<имя>, seed:<старый хеш> или legacy. Подтвердите заново после входа или возрождения.",
+  "storagefinder.world.selected": "Активный профиль мира: %s",
+  "storagefinder.world.invalid": "Недопустимый профиль мира: %s"
 }
