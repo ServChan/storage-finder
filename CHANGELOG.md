@@ -1,11 +1,5 @@
 # Changelog
 
-## 1.2.3-rc.1 (candidate, Minecraft 26.3 / Fabric)
-
-- Search actions fit narrow GUI widths. Tab and Enter operate focused buttons. Arrow keys in the search field announce the selected item and its known quantity when narration is enabled.
-- Returning from Statistics preserves the search query.
-- Standard JAR filenames include the game version and loader. CI shares the passive player JAR, not sources or the macro build. Older tags are unchanged.
-
 ## 1.2.2
 
 - **Редактор HUD**: превью рисуется под кнопками, а не поверх них, и компактной стрелке компаса хватает места.

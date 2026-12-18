@@ -25,10 +25,10 @@ jobs:
       - name: Build and test
         run: ./gradlew clean build --warning-mode all --console=plain
 
-      - name: Upload standard player jar
+      - name: Upload distributable jars
         uses: actions/upload-artifact@v4
         with:
           name: storage-finder-jars
           path: |
-            build/libs/storage-finder-*-fabric.jar
+            build/libs/*.jar
           if-no-files-found: error

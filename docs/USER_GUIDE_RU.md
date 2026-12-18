@@ -1,6 +1,6 @@
 # Storage Finder — руководство
 
-Версия мода: 1.2.3-rc.1 · Minecraft 26.3 · Fabric · только клиент
+Версия мода: 1.2.2 · Minecraft 26.3 · Fabric · только клиент
 
 [English version](USER_GUIDE_EN.md)
 
@@ -36,7 +36,7 @@
 
 1. Установите [Fabric Loader](https://fabricmc.net/use/installer/) `0.19.3` или новее для Minecraft 26.3.
 2. Положите в папку `mods` [Fabric API](https://modrinth.com/mod/fabric-api) для 26.3.
-3. Положите в `mods` файл `storage-finder-1.2.3-rc.1-mc26.3-fabric.jar` (как собрать — в разделе [Сборка](#сборка-из-исходников)).
+3. Положите в `mods` файл `storage-finder-1.2.2.jar` (как собрать — в разделе [Сборка](#сборка-из-исходников)).
 4. Необязательно: [Mod Menu](https://modrinth.com/mod/modmenu) для экрана настроек и LTS_Server Economy `1.1.0+` для цен в HUD.
 
 Нужна Java 25.
@@ -162,7 +162,7 @@
 
 ## Macro-версия
 
-Сборка кладёт рядом второй файл — `storage-finder-1.2.3-rc.1-mc26.3-fabric-macro.jar`. Это тот же мод плюс **автопросмотр**:
+Сборка кладёт рядом второй файл — `storage-finder-1.2.2-macro.jar`. Это тот же мод плюс **автопросмотр**:
 
 - пока вы идёте мимо, мод по одному открывает видимые сундуки, бочки и шалкеры в зоне досягаемости, читает содержимое без экрана и закрывает меню через несколько тиков;
 - камеру он не поворачивает, звук открытия приглушается;
@@ -204,4 +204,4 @@ cd storage-finder
 .\gradlew.bat build
 ```
 
-На Linux и macOS используйте `./gradlew`. В `build/libs/` появятся `storage-finder-1.2.3-rc.1-mc26.3-fabric.jar` и `storage-finder-1.2.3-rc.1-mc26.3-fabric-macro.jar`.
+На Linux и macOS используйте `./gradlew`. В `build/libs/` появятся `storage-finder-1.2.2.jar` и `storage-finder-1.2.2-macro.jar`.
