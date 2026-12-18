@@ -45,8 +45,11 @@ public final class StorageStatisticsScreen extends Screen {
     private int contentWidth;
     private boolean nearby = true;
 
-    public StorageStatisticsScreen() {
+    private final Screen parent;
+
+    public StorageStatisticsScreen(Screen parent) {
         super(Component.translatable("storagefinder.statistics.title"));
+        this.parent = parent;
     }
 
     @Override
@@ -264,7 +267,7 @@ public final class StorageStatisticsScreen extends Screen {
     }
 
     private void back() {
-        minecraft.setScreenAndShow(new StorageSearchScreen());
+        minecraft.setScreenAndShow(parent);
     }
 
     private record Entry(String key, Component label, ItemStack stack, int count) {

@@ -73,6 +73,7 @@ tasks.withType(Test).configureEach {
 }
 
 tasks.withType(Jar).configureEach {
+    archiveVersion.set("${modVersion}-mc${project.minecraft_version}-fabric")
     from(rootProject.file("LICENSE")) {
         rename { "LICENSE_storagefinder" }
     }
@@ -116,7 +117,7 @@ def macroJar = tasks.register("macroJar", Zip) {
     description = "Builds the macro edition that reads nearby storage without opening a screen."
     dependsOn tasks.named("jar"), tasks.named("macroClasses"), macroModJson
     archiveBaseName = project.archives_base_name
-    archiveVersion = modVersion
+    archiveVersion = "${modVersion}-mc${project.minecraft_version}-fabric"
     archiveClassifier = "macro"
     archiveExtension = "jar"
     destinationDirectory = tasks.named("jar", Jar).flatMap { it.destinationDirectory }
@@ -157,8 +158,8 @@ tasks.register("verifyProjectMetadata") {
         }
 
         def readme = file("README.md").getText("UTF-8").toLowerCase(Locale.ROOT)
-        if (!readme.contains("version-${modVersion}-")
-                || !readme.contains("storage-finder-${modVersion}.jar")) {
+        def playerJar = "${project.archives_base_name}-${modVersion}-mc${project.minecraft_version}-fabric.jar"
+        if (!readme.contains(playerJar) || tasks.named("jar", Jar).get().archiveFileName.get() != playerJar) {
             throw new GradleException("README release version does not match ${modVersion}")
         }
     }

@@ -1,6 +1,6 @@
 # Storage Finder — User Guide
 
-Mod version: 1.2.2 · Minecraft 26.3 · Fabric · client-only
+Mod version: 1.2.3-rc.1 · Minecraft 26.3 · Fabric · client-only
 
 [Русская версия](USER_GUIDE_RU.md)
 
@@ -36,7 +36,7 @@ The normal edition is passive: it never opens anything for you and remembers onl
 
 1. Install [Fabric Loader](https://fabricmc.net/use/installer/) `0.19.3` or newer for Minecraft 26.3.
 2. Put [Fabric API](https://modrinth.com/mod/fabric-api) for 26.3 into the `mods` folder.
-3. Put `storage-finder-1.2.2.jar` into `mods` (see [Building](#building-from-source)).
+3. Put `storage-finder-1.2.3-rc.1-mc26.3-fabric.jar` into `mods` (see [Building](#building-from-source)).
 4. Optional: [Mod Menu](https://modrinth.com/mod/modmenu) for the settings screen, and LTS_Server Economy `1.1.0+` for prices in the HUD.
 
 Java 25 is required.
@@ -162,7 +162,7 @@ Open **Mod Menu → Storage Finder → settings icon**. Changes apply with Save;
 
 ## Macro edition
 
-The build puts a second file next to the first: `storage-finder-1.2.2-macro.jar`. It is the same mod plus **auto-peek**:
+The build puts a second file next to the first: `storage-finder-1.2.3-rc.1-mc26.3-fabric-macro.jar`. It is the same mod plus **auto-peek**:
 
 - while you walk past, it opens visible chests, barrels and shulker boxes within reach one by one, reads their contents without a screen and closes the menu a few ticks later;
 - it never turns the camera, and the opening sound is muted;
@@ -204,4 +204,4 @@ cd storage-finder
 .\gradlew.bat build
 ```
 
-On Linux and macOS use `./gradlew`. `build/libs/` gets `storage-finder-1.2.2.jar` and `storage-finder-1.2.2-macro.jar`.
+On Linux and macOS use `./gradlew`. `build/libs/` gets `storage-finder-1.2.3-rc.1-mc26.3-fabric.jar` and `storage-finder-1.2.3-rc.1-mc26.3-fabric-macro.jar`.

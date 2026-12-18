@@ -55,8 +55,10 @@ public final class StorageSearchScreen extends Screen {
         String previousQuery = searchBox == null ? "" : searchBox.getValue();
         fieldWidth = Math.min(440, this.width - 40);
         fieldX = (this.width - fieldWidth) / 2;
-        int listBottom = this.height - 30 - 18;
-        visibleRows = Math.max(3, Math.min(MAX_VISIBLE_ROWS, (listBottom - LIST_TOP) / ROW_HEIGHT));
+        int columns = fieldWidth < 368 ? 2 : 4;
+        int buttonY = this.height - 30 - (4 / columns - 1) * 24;
+        int listBottom = buttonY - 18;
+        visibleRows = Math.max(1, Math.min(MAX_VISIBLE_ROWS, (listBottom - LIST_TOP) / ROW_HEIGHT));
 
         searchBox = new EditBox(this.font, fieldX, UiTheme.CONTENT_TOP, fieldWidth, 20,
                 Component.translatable("storagefinder.search.input"));
@@ -66,22 +68,21 @@ public final class StorageSearchScreen extends Screen {
         searchBox.setResponder(this::updateSuggestions);
         addRenderableWidget(searchBox);
 
-        int buttonY = this.height - 30;
         int gap = UiTheme.GAP;
-        int buttonWidth = (fieldWidth - gap * 3) / 4;
+        int buttonWidth = (fieldWidth - gap * (columns - 1)) / columns;
         Button clear = addRenderableWidget(Button.builder(Component.translatable("storagefinder.search.clear"), button -> {
             StorageFinderClient.clearSearch();
             closeScreen();
         }).bounds(fieldX, buttonY, buttonWidth, 20).build());
         clear.active = !StorageFinderClient.activeQueries().isEmpty();
         addRenderableWidget(Button.builder(Component.translatable("storagefinder.search.statistics"), button ->
-                        this.minecraft.setScreenAndShow(new StorageStatisticsScreen()))
+                        this.minecraft.setScreenAndShow(new StorageStatisticsScreen(this)))
                 .bounds(fieldX + buttonWidth + gap, buttonY, buttonWidth, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("storagefinder.search.index"), button ->
                         this.minecraft.setScreenAndShow(new StorageIndexScreen(this)))
-                .bounds(fieldX + (buttonWidth + gap) * 2, buttonY, buttonWidth, 20).build());
+                .bounds(fieldX + (buttonWidth + gap) * (2 % columns), buttonY + 24 * (2 / columns), buttonWidth, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("storagefinder.search.cancel"), button -> closeScreen())
-                .bounds(fieldX + (buttonWidth + gap) * 3, buttonY, buttonWidth, 20).build());
+                .bounds(fieldX + (buttonWidth + gap) * (3 % columns), buttonY + 24 * (3 / columns), buttonWidth, 20).build());
 
         knownCounts = StorageFinderClient.allKnownItemStatistics();
         catalog = buildCatalog();
@@ -108,7 +109,10 @@ public final class StorageSearchScreen extends Screen {
             graphics.fill(fieldX, rowY, fieldX + fieldWidth, rowY + ROW_HEIGHT - 1, background);
             graphics.outline(fieldX, rowY, fieldWidth, ROW_HEIGHT - 1,
                     isSelected ? UiTheme.ACCENT : searchColor != null ? searchColor : UiTheme.ROW_BORDER);
-            graphics.item(suggestion.stack(), fieldX + 3, rowY + 2);
+            if (isSelected) {
+                graphics.fill(fieldX + 1, rowY + 1, fieldX + 3, rowY + ROW_HEIGHT - 2, UiTheme.FOCUS);
+            }
+            graphics.item(suggestion.stack(), fieldX + 5, rowY + 2);
 
             int count = suggestion.knownCount();
             String countText = count > 0 ? Component.translatable("storagefinder.search.known_count", count).getString() : "";
@@ -173,6 +177,9 @@ public final class StorageSearchScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (getFocused() instanceof Button) {
+            return super.keyPressed(event);
+        }
         switch (event.key()) {
             case InputConstants.KEY_ESCAPE -> {
                 closeScreen();
@@ -230,6 +237,9 @@ public final class StorageSearchScreen extends Screen {
         } else if (selected >= scroll + visibleRows) {
             scrollTo(selected - visibleRows + 1);
         }
+        Suggestion current = matches.get(selected);
+        Component amount = Component.translatable("storagefinder.search.known_count", current.knownCount());
+        this.minecraft.getNarrator().saySystemNow(Component.empty().append(current.label()).append(". ").append(amount));
         return true;
     }
 
