@@ -17,5 +17,6 @@
     "fabric-key-mapping-api-v1": "*",
     "fabric-lifecycle-events-v1": "*",
     "storagefinder": ">=1.2.0"
-  }
+  },
+  "icon": "assets/storagefinder_scanner/icon.png"
 }

@@ -12,6 +12,22 @@ Client-side storage search: remembers the containers you open and items in frame
 
 **Руководство / User guide:** [Русский](docs/USER_GUIDE_RU.md) · [English](docs/USER_GUIDE_EN.md)
 
+<!-- lts-field-kit-art:start -->
+
+## Как это работает
+
+Иллюстрации принципа работы, не скриншоты игры.
+
+![Три набора предметов пополняют единый поисковый индекс.](docs/media/lts-field-kit/01.png)
+
+*Откройте сундук один раз. После этого его содержимое можно найти через поиск.*
+
+![Бирюзовый маршрут обходит стены на плане склада.](docs/media/lts-field-kit/02.png)
+
+*Найдите предмет в поиске. Маршрут приведёт к ближайшему сундуку с этим предметом.*
+
+<!-- lts-field-kit-art:end -->
+
 ## Русский
 
 ### Что это
