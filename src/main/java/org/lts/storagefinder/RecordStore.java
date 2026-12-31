@@ -60,7 +60,7 @@ public final class RecordStore {
 
     public int removeAll(Collection<String> keys) {
         int removed = 0;
-        for (String key : keys) {
+        for (String key : List.copyOf(keys)) {
             if (remove(key) != null) {
                 removed++;
             }

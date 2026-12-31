@@ -4,12 +4,17 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import net.fabricmc.loader.api.FabricLoader;
 
+import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 
 public final class StorageFinderConfig {
     public static final int MAX_SEARCH_CHUNKS = 8;
@@ -22,10 +27,15 @@ public final class StorageFinderConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Path PATH = FabricLoader.getInstance().getConfigDir().resolve("storage_finder.json");
     private static final Path BACKUP_PATH = PATH.resolveSibling("storage_finder.json.bak");
-    private static StorageFinderConfig instance = defaults();
+    private static final ScheduledExecutorService WATCHER = Executors.newSingleThreadScheduledExecutor(task -> {
+        Thread thread = new Thread(task, "StorageFinder-Config");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private static volatile StorageFinderConfig instance = defaults();
     private static boolean primaryValid = true;
+    private static boolean readOnly;
     private static long lastModified = -1L;
-    private static long nextCheckTime;
 
     public boolean enabled = true;
     public boolean indexContainers = true;
@@ -51,33 +61,62 @@ public final class StorageFinderConfig {
     public int hudMaxVisible = 6;
     public int hudOpacityPercent = 72;
 
-    public static StorageFinderConfig load() {
-        ensureExists();
-        try (Reader reader = Files.newBufferedReader(PATH)) {
-            StorageFinderConfig loaded = GSON.fromJson(reader, StorageFinderConfig.class);
-            instance = sanitize(loaded == null ? defaults() : loaded);
-            primaryValid = true;
-            lastModified = Files.getLastModifiedTime(PATH).toMillis();
-        } catch (Exception exception) {
-            StorageFinderClient.LOGGER.warn("Could not read {}; trying the backup", PATH, exception);
-            primaryValid = false;
-            instance = loadBackup();
-            lastModified = modifiedTime();
-        }
-        return instance;
+    static void startWatcher() {
+        load();
+        WATCHER.scheduleWithFixedDelay(StorageFinderConfig::reloadIfChanged, 1, 1, TimeUnit.SECONDS);
     }
 
-    public static StorageFinderConfig loadIfChanged() {
-        long now = System.currentTimeMillis();
-        if (now < nextCheckTime) {
-            return instance;
+    static void stopWatcher() {
+        WATCHER.shutdownNow();
+    }
+
+    private static void load() {
+        readOnly = false;
+        try {
+            instance = readConfig(PATH);
+            primaryValid = true;
+        } catch (NoSuchFileException missing) {
+            primaryValid = false;
+            try {
+                instance = readConfig(BACKUP_PATH);
+                save(instance);
+            } catch (NoSuchFileException noBackup) {
+                instance = defaults();
+                save(instance);
+            } catch (Exception backupProblem) {
+                instance = defaults();
+                readOnly = true;
+                StorageFinderClient.LOGGER.warn("Could not read {}; settings are read-only", BACKUP_PATH, backupProblem);
+            }
+        } catch (Exception primaryProblem) {
+            primaryValid = false;
+            readOnly = true;
+            StorageFinderClient.LOGGER.warn("Could not read {}; settings are read-only", PATH, primaryProblem);
+            try {
+                instance = readConfig(BACKUP_PATH);
+            } catch (NoSuchFileException noBackup) {
+                // In-memory defaults or the previous configuration remain available.
+            } catch (Exception backupProblem) {
+                StorageFinderClient.LOGGER.warn("Could not read {}", BACKUP_PATH, backupProblem);
+            }
         }
-        nextCheckTime = now + 1_000L;
-        long modified = modifiedTime();
-        if (modified != lastModified) {
-            return load();
+        lastModified = modifiedTime();
+    }
+
+    private static StorageFinderConfig readConfig(Path path) throws IOException {
+        try (Reader reader = Files.newBufferedReader(path)) {
+            StorageFinderConfig config = GSON.fromJson(reader, StorageFinderConfig.class);
+            if (config == null) {
+                throw new IOException("Empty configuration");
+            }
+            return sanitize(config);
         }
-        return instance;
+    }
+
+    private static synchronized void reloadIfChanged() {
+        if (modifiedTime() != lastModified) {
+            load();
+        }
     }
 
     public static StorageFinderConfig current() {
@@ -92,7 +131,11 @@ public final class StorageFinderConfig {
         return defaults();
     }
 
-    public static boolean save(StorageFinderConfig config) {
+    public static synchronized boolean save(StorageFinderConfig config) {
+        if (readOnly) {
+            StorageFinderClient.LOGGER.warn("Settings were not saved; resolve the failed configuration read first");
+            return false;
+        }
         StorageFinderConfig sanitized = sanitize(config.copy());
         Path temporary = PATH.resolveSibling(PATH.getFileName() + ".tmp");
         try {
@@ -101,7 +144,7 @@ public final class StorageFinderConfig {
                 GSON.toJson(sanitized, writer);
             }
             if (primaryValid && Files.isRegularFile(PATH)) {
-                Files.copy(PATH, BACKUP_PATH, StandardCopyOption.REPLACE_EXISTING);
+                IndexSnapshot.copy(PATH, BACKUP_PATH);
             }
             try {
                 Files.move(temporary, PATH, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
@@ -116,7 +159,8 @@ public final class StorageFinderConfig {
             StorageFinderClient.LOGGER.warn("Could not save {}", PATH, exception);
             try {
                 Files.deleteIfExists(temporary);
-            } catch (Exception ignored) {
+            } catch (IOException cleanup) {
+                StorageFinderClient.LOGGER.warn("Could not remove temporary storage settings {}", temporary, cleanup);
             }
             return false;
         }
@@ -181,53 +225,6 @@ public final class StorageFinderConfig {
         config.routeMaxRoutes = Math.max(1, Math.min(5, config.routeMaxRoutes));
         config.routeNodeBudget = Math.max(200, Math.min(2_000, config.routeNodeBudget));
         return config;
-    }
-
-    private static void ensureExists() {
-        if (!Files.exists(PATH)) {
-            save(defaults());
-        }
-    }
-
-    private static StorageFinderConfig loadBackup() {
-        if (!Files.isRegularFile(BACKUP_PATH)) {
-            StorageFinderConfig recovered = defaults();
-            quarantineCorruptPrimary();
-            save(recovered);
-            return recovered;
-        }
-        try (Reader reader = Files.newBufferedReader(BACKUP_PATH)) {
-            StorageFinderConfig recovered = sanitize(GSON.fromJson(reader, StorageFinderConfig.class));
-            StorageFinderClient.LOGGER.warn("Recovered the configuration from {}", BACKUP_PATH);
-            try {
-                if (Files.isRegularFile(PATH)) {
-                    Files.move(PATH, PATH.resolveSibling("storage_finder.json.corrupt"),
-                            StandardCopyOption.REPLACE_EXISTING);
-                }
-                Files.copy(BACKUP_PATH, PATH, StandardCopyOption.REPLACE_EXISTING);
-                primaryValid = true;
-            } catch (Exception exception) {
-                StorageFinderClient.LOGGER.warn("Could not restore {} from the backup", PATH, exception);
-            }
-            return recovered;
-        } catch (Exception exception) {
-            StorageFinderClient.LOGGER.warn("Could not recover the configuration from {}; using defaults", BACKUP_PATH, exception);
-            StorageFinderConfig recovered = defaults();
-            quarantineCorruptPrimary();
-            save(recovered);
-            return recovered;
-        }
-    }
-
-    private static void quarantineCorruptPrimary() {
-        try {
-            if (Files.isRegularFile(PATH)) {
-                Files.move(PATH, PATH.resolveSibling("storage_finder.json.corrupt"),
-                        StandardCopyOption.REPLACE_EXISTING);
-            }
-        } catch (Exception exception) {
-            StorageFinderClient.LOGGER.warn("Could not move the corrupt {} aside", PATH, exception);
-        }
     }
 
     private static long modifiedTime() {

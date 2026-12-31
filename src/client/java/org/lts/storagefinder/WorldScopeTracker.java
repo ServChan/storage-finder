@@ -14,8 +14,7 @@ import java.util.Locale;
 import java.util.UUID;
 
 public final class WorldScopeTracker {
-    private static volatile Selection selection;
-    private static Object notifiedLevel;
+    private static final WorldScopeSession SESSION = new WorldScopeSession();
 
     private WorldScopeTracker() {
     }
@@ -31,18 +30,22 @@ public final class WorldScopeTracker {
                                                         StringArgumentType.getString(context, "profile"))))))));
     }
 
-    public static void clear() {
-        selection = null;
-        notifiedLevel = null;
+    public static void transition(ClientPacketListener listener) {
+        SESSION.transition(listener == null ? null : listener.getConnection());
+    }
+
+    public static void suspend() {
+        SESSION.suspend();
     }
 
     public static String suffix(Minecraft client) {
-        if (client.level == null || client.getConnection() == null) {
+        ClientPacketListener listener = client.getConnection();
+        if (client.level == null || listener == null) {
             return null;
         }
-        Selection selected = selection;
-        if (selected != null && selected.connection() == client.getConnection()) {
-            return selected.suffix();
+        String selected = SESSION.suffix(listener.getConnection(), listener);
+        if (selected != null) {
+            return selected;
         }
         var server = client.getSingleplayerServer();
         if (server == null || server.overworld() == null) {
@@ -54,8 +57,18 @@ public final class WorldScopeTracker {
     }
 
     public static void remind(Minecraft client) {
-        if (client.player != null && client.level != notifiedLevel && suffix(client) == null) {
-            notifiedLevel = client.level;
+        ClientPacketListener listener = client.getConnection();
+        if (client.player != null && client.level != null && listener != null && suffix(client) == null
+                && SESSION.automaticNotice(listener.getConnection(), listener)) {
+            show(client);
+        }
+    }
+
+    /** Called only on deliberate search or storage interaction, never by a render/tick scan. */
+    public static void remindForUse(Minecraft client) {
+        ClientPacketListener listener = client.getConnection();
+        if (client.player != null && client.level != null && listener != null && suffix(client) == null
+                && SESSION.actionNotice(listener.getConnection(), listener)) {
             show(client);
         }
     }
@@ -67,7 +80,8 @@ public final class WorldScopeTracker {
     }
 
     private static int select(Minecraft client, String raw) {
-        if (client.getConnection() == null || client.level == null) {
+        ClientPacketListener listener = client.getConnection();
+        if (listener == null || client.level == null) {
             return 0;
         }
         String profile = raw.strip().toLowerCase(Locale.ROOT);
@@ -76,7 +90,7 @@ public final class WorldScopeTracker {
             message(client, "invalid", profile);
             return 0;
         }
-        selection = new Selection(client.getConnection(), scope);
+        SESSION.select(listener.getConnection(), listener, scope);
         message(client, "selected", profile);
         return 1;
     }
@@ -97,6 +111,4 @@ public final class WorldScopeTracker {
         }
     }
 
-    private record Selection(ClientPacketListener connection, String suffix) {
-    }
 }

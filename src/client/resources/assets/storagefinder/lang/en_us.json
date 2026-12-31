@@ -215,7 +215,7 @@
   "modmenu.nameTranslation.storagefinder": "Storage Finder",
   "modmenu.summaryTranslation.storagefinder": "Find storage from item frames and remembered contents",
   "modmenu.descriptionTranslation.storagefinder": "Colored highlights and safe routes to storage for selected item types.",
-  "storagefinder.world.unset": "World profile required. Use %s<name>, seed:<old hash>, or legacy. Reconfirm after joining or respawning.",
+  "storagefinder.world.unset": "Choose a world profile: %s<name>, seed:<old hash>, or legacy. After joining or respawning, reconfirm before using remembered storage.",
   "storagefinder.world.selected": "Active world profile: %s",
   "storagefinder.world.invalid": "Invalid world profile: %s"
 }

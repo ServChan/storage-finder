@@ -13,11 +13,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ClientPacketListenerMixin {
     @Inject(method = "handleLogin", at = @At("TAIL"))
     private void storagefinder$resetLoginWorld(ClientboundLoginPacket packet, CallbackInfo ci) {
-        WorldScopeTracker.clear();
+        WorldScopeTracker.transition((ClientPacketListener) (Object) this);
     }
 
     @Inject(method = "handleRespawn", at = @At("TAIL"))
     private void storagefinder$resetRespawnWorld(ClientboundRespawnPacket packet, CallbackInfo ci) {
-        WorldScopeTracker.clear();
+        WorldScopeTracker.transition((ClientPacketListener) (Object) this);
     }
 }

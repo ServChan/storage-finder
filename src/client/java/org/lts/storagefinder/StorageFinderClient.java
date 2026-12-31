@@ -73,7 +73,7 @@ public final class StorageFinderClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        StorageFinderConfig.load();
+        StorageFinderConfig.startWatcher();
         INDEX.load();
         EconomyPriceBridge.initialize();
         WorldScopeTracker.register();
@@ -97,8 +97,12 @@ public final class StorageFinderClient implements ClientModInitializer {
     public static void onStorageInteracted(BlockPos pos) {
         Minecraft minecraft = Minecraft.getInstance();
         StorageFinderConfig config = StorageFinderConfig.current();
-        if (config.enabled && config.indexContainers && ScopeUtil.writable(minecraft)
-                && StorageLocator.isStorage(minecraft, pos)) {
+        if (config.enabled && config.indexContainers && StorageLocator.isStorage(minecraft, pos)) {
+            WorldScopeTracker.remindForUse(minecraft);
+            if (!ScopeUtil.writable(minecraft)) {
+                clearPendingStorage();
+                return;
+            }
             pendingStorage = pos.immutable();
             pendingStorageAt = System.currentTimeMillis();
             pendingStorageLevel = minecraft.level;
@@ -108,8 +112,10 @@ public final class StorageFinderClient implements ClientModInitializer {
     }
 
     private static void onTick(Minecraft minecraft) {
-        StorageFinderConfig config = StorageFinderConfig.loadIfChanged();
-        WorldScopeTracker.remind(minecraft);
+        StorageFinderConfig config = StorageFinderConfig.current();
+        if (config.enabled) {
+            WorldScopeTracker.remind(minecraft);
+        }
         String scope = ScopeUtil.current(minecraft);
         if (minecraft.level != lastLevel || !scope.equals(lastScope)) {
             saveAndClearActiveContainer(minecraft);
@@ -117,7 +123,7 @@ public final class StorageFinderClient implements ClientModInitializer {
             LOCATOR.clear();
             EconomyPriceBridge.clearCache();
             if (lastLevel != null && minecraft.level == null) {
-                WorldScopeTracker.clear();
+                WorldScopeTracker.suspend();
             }
             lastLevel = minecraft.level;
             lastScope = scope;
@@ -153,6 +159,7 @@ public final class StorageFinderClient implements ClientModInitializer {
             if (!config.enabled || MinecraftScreenAccess.getScreen(minecraft) != null || minecraft.player == null) {
                 continue;
             }
+            WorldScopeTracker.remindForUse(minecraft);
             ItemStack held = minecraft.player.getMainHandItem();
             if (held.isEmpty()) {
                 minecraft.setScreenAndShow(new StorageSearchScreen());
@@ -251,6 +258,7 @@ public final class StorageFinderClient implements ClientModInitializer {
     }
 
     private static void onClientStopping(Minecraft minecraft) {
+        StorageFinderConfig.stopWatcher();
         saveAndClearActiveContainer(minecraft);
         if (!INDEX.flushBlocking()) {
             LOGGER.warn("Could not save the storage index while the client was stopping; recent changes are lost");
@@ -391,6 +399,7 @@ public final class StorageFinderClient implements ClientModInitializer {
 
     public static void selectFromSearch(ItemStack stack, Component displayName) {
         Minecraft minecraft = Minecraft.getInstance();
+        WorldScopeTracker.remindForUse(minecraft);
         SearchSelection.Change change = SELECTION.toggle(stack, displayName);
         LOGGER.debug("Text search {} {} as {}", change.added() ? "selected" : "removed",
                 displayName.getString(), SearchSelection.itemIds(stack));
@@ -401,6 +410,7 @@ public final class StorageFinderClient implements ClientModInitializer {
     public static void selectGroup(String needle, ItemStack icon, Component displayName, Set<String> keys,
                                    boolean matchCustomNames) {
         Minecraft minecraft = Minecraft.getInstance();
+        WorldScopeTracker.remindForUse(minecraft);
         SearchSelection.Change change = SELECTION.toggleGroup(needle, icon, displayName, keys, matchCustomNames);
         LOGGER.debug("Group search {} {} with {} item keys", change.added() ? "selected" : "removed",
                 needle, keys.size());
@@ -419,6 +429,7 @@ public final class StorageFinderClient implements ClientModInitializer {
 
     public static boolean routeToRecord(StorageIndex.RecordView record) {
         Minecraft minecraft = Minecraft.getInstance();
+        WorldScopeTracker.remindForUse(minecraft);
         if (minecraft.level == null || !ScopeUtil.current(minecraft).equals(record.scope())) {
             return false;
         }

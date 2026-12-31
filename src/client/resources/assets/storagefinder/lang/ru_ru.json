@@ -215,7 +215,7 @@
   "modmenu.nameTranslation.storagefinder": "Поиск хранилищ",
   "modmenu.summaryTranslation.storagefinder": "Поиск сундуков по рамкам и сохранённому содержимому",
   "modmenu.descriptionTranslation.storagefinder": "Цветная подсветка и безопасные маршруты к хранилищам для выбранных предметов.",
-  "storagefinder.world.unset": "Выберите профиль мира. Команда %s<имя>, seed:<старый хеш> или legacy. Подтвердите заново после входа или возрождения.",
+  "storagefinder.world.unset": "Выберите профиль мира: %s<имя>, seed:<старый хеш> или legacy. После входа или возрождения подтвердите выбор перед работой с сохраненными данными.",
   "storagefinder.world.selected": "Активный профиль мира: %s",
   "storagefinder.world.invalid": "Недопустимый профиль мира: %s"
 }

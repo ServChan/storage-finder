@@ -68,4 +68,14 @@ final class RecordStoreTest {
     private static IndexRecord record(String scope, int x, int z) {
         return new IndexRecord(scope, x, 64, z, "chest", Map.of("minecraft:stone", 1), 1L);
     }
+    @Test
+    void removeAllCanConsumeItsOwnReadOnlyKeyView() {
+        RecordStore store = new RecordStore();
+        store.put(record("a", 0, 0));
+        store.put(record("b", 20, 20));
+        assertEquals(2, store.removeAll(store.keys()));
+        assertTrue(store.isEmpty());
+        assertEquals(0, store.scopeSize("a"));
+        assertEquals(0, store.scopeSize("b"));
+    }
 }

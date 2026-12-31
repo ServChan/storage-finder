@@ -112,11 +112,15 @@ public final class StorageIndex {
                         RecordStore.key(scope, other.getX(), other.getY(), other.getZ())) != null;
             }
         }
-        if (kind != UpdateKind.UNCHANGED || removedDuplicates || !primaryExists && !isDirty()) {
+        long observedAt = System.currentTimeMillis();
+        if (kind != UpdateKind.UNCHANGED || previous.updatedAt() != observedAt
+                || removedDuplicates || !primaryExists && !isDirty()) {
             store.put(new IndexRecord(scope, canonical.getX(), canonical.getY(), canonical.getZ(), family,
-                    counts, System.currentTimeMillis()));
+                    counts, observedAt));
             markDirty(SAVE_DEBOUNCE_MILLIS);
-            pruneIfNeeded();
+            if (kind == UpdateKind.NEW) {
+                pruneIfNeeded();
+            }
         }
         return new UpdateResult(kind, (int) counts.keySet().stream().filter(key -> !ItemKeys.isNameKey(key)).count(),
                 !lastSaveFailed);
@@ -348,12 +352,8 @@ public final class StorageIndex {
             try (Writer writer = Files.newBufferedWriter(temporary)) {
                 IndexCodec.write(snapshot, writer, false);
             }
-            if (backupCurrent && Files.exists(PATH)) {
-                try {
-                    Files.copy(PATH, BACKUP_PATH, StandardCopyOption.REPLACE_EXISTING);
-                } catch (Exception exception) {
-                    StorageFinderClient.LOGGER.warn("Could not update storage index backup {}", BACKUP_PATH, exception);
-                }
+            if (backupCurrent && Files.isRegularFile(PATH)) {
+                IndexSnapshot.copy(PATH, BACKUP_PATH);
             }
             try {
                 Files.move(temporary, PATH, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
@@ -415,7 +415,7 @@ public final class StorageIndex {
     private void updateRecoverySnapshot(int recordCount) {
         try {
             if (recordCount > recoverySize && Files.exists(PATH)) {
-                Files.copy(PATH, RECOVERY_PATH, StandardCopyOption.REPLACE_EXISTING);
+                IndexSnapshot.copy(PATH, RECOVERY_PATH);
                 recoverySize = recordCount;
                 StorageFinderClient.LOGGER.debug("Updated storage recovery snapshot with {} records", recordCount);
             }
